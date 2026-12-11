@@ -1,2 +1,17 @@
-# vps-stock-monitor
-使用 StockPing 实时监控 VPS 库存、补货和售罄
+# VPS 库存监控
+
+使用 [StockPing](https://stockping.meowvps.com/) 查看 VPS 套餐库存、价格和补货动态。支持按商家、库存状态和关键词筛选。关注列表保存在当前浏览器中，商家与关注筛选也会应用到动态列表。
+
+页面打开时会读取最近 180 条事件和库存快照，随后接入 SSE。断线后用事件游标进行长轮询续传，恢复后重新尝试 SSE。库存快照每分钟同步一次，补货和售罄事件会直接更新列表。页面显示的采集和事件时间统一为 UTC+8。
+
+## 本地运行
+
+在仓库根目录启动静态文件服务，再打开 `http://localhost:8080/`。
+
+```sh
+python3 -m http.server 8080
+```
+
+## 托管
+
+GitHub Pages 使用 `main` 分支的根目录。浏览器直接访问 StockPing 的公开 API，应用无需构建、后端、环境变量或 API Key。

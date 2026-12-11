@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0d1115">
+  <meta name="description" content="使用 StockPing 实时查看 VPS 套餐库存、补货和售罄动态。">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://stockping.meowvps.com; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>VPS 库存监控</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#inventory">跳到库存</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="#top" aria-label="VPS Monitor 首页">
+        <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>VPS <strong>Monitor</strong></span>
+      </a>
+      <nav class="top-nav" aria-label="页面导航">
+        <a href="#inventory">库存</a>
+        <a href="#activity">补货动态</a>
+      </nav>
+      <div class="connection" id="connection" data-mode="connecting" role="status">
+        <span class="connection-dot" aria-hidden="true"></span>
+        <span id="connection-label">正在连接</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell" id="top">
+    <section class="overview" aria-labelledby="page-title">
+      <div class="overview-heading">
+        <div>
+          <h1 id="page-title">VPS 库存监控</h1>
+          <p class="sync-line">
+            <span id="sync-time">正在读取库存</span>
+            <span class="sync-separator" aria-hidden="true"></span>
+            <span>UTC+8</span>
+          </p>
+        </div>
+        <button class="button refresh" id="refresh" type="button">
+          <span class="refresh-icon" aria-hidden="true">⟳</span>
+          <span id="refresh-label">刷新库存</span>
+        </button>
+      </div>
+
+      <div class="metrics" aria-label="库存统计">
+        <article class="metric">
+          <p class="metric-label"><span class="metric-icon metric-icon--merchants" aria-hidden="true"></span>监控商家</p>
+          <p class="metric-value" id="merchant-count">—</p>
+          <p class="metric-detail" id="merchant-detail">正在读取</p>
+        </article>
+        <article class="metric">
+          <p class="metric-label"><span class="metric-icon metric-icon--products" aria-hidden="true"></span>全部套餐</p>
+          <p class="metric-value" id="product-count">—</p>
+          <p class="metric-detail" id="sold-out-detail">正在读取</p>
+        </article>
+        <article class="metric metric--accent">
+          <p class="metric-label"><span class="metric-icon metric-icon--available" aria-hidden="true"></span>当前有货</p>
+          <p class="metric-value" id="available-count">—</p>
+          <div class="metric-progress">
+            <progress id="availability" max="100" value="0" aria-label="有货比例"></progress>
+            <span id="availability-label">—</span>
+          </div>
+        </article>
+        <article class="metric">
+          <p class="metric-label"><span class="metric-icon metric-icon--events" aria-hidden="true"></span>最近补货</p>
+          <p class="metric-value metric-value--time" id="latest-restock">—</p>
+          <p class="metric-detail metric-detail--trim" id="latest-restock-detail">正在读取</p>
+        </article>
+      </div>
+    </section>
+
+    <noscript><p class="notice">请启用 JavaScript 以加载库存和实时事件。</p></noscript>
+    <p class="notice" id="stock-notice" role="status" hidden></p>
+
+    <div class="dashboard">
+      <section class="panel inventory" id="inventory" aria-labelledby="inventory-heading">
+        <div class="panel-heading">
+          <div class="heading-with-count">
+            <h2 id="inventory-heading" tabindex="-1">套餐库存</h2>
+            <span class="count-chip" id="match-count" aria-label="匹配套餐数">—</span>
+          </div>
+          <div class="segmented" id="watch-filter" role="group" aria-label="套餐范围">
+            <button type="button" data-watch="all" aria-pressed="true">全部</button>
+            <button type="button" data-watch="starred" aria-pressed="false">关注 <span id="watch-count">0</span></button>
+          </div>
+        </div>
+
+        <div class="inventory-filters">
+          <label class="search">
+            <span class="search-icon" aria-hidden="true"></span>
+            <span class="sr-only">搜索套餐</span>
+            <input type="search" id="search" placeholder="搜索套餐、地区、线路…" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="select-field">
+            <span class="sr-only">商家</span>
+            <select id="merchant-filter"><option value="">全部商家</option></select>
+          </label>
+          <label class="select-field">
+            <span class="sr-only">库存状态</span>
+            <select id="status-filter">
+              <option value="">全部库存</option>
+              <option value="in_stock">有货</option>
+              <option value="preorder">预订</option>
+              <option value="sold_out">售罄</option>
+              <option value="unknown">未知</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="filters-status" class="sr-only" role="status"></div>
+        <div class="table-area">
+          <table aria-label="VPS 套餐库存" id="stock-table" aria-busy="true">
+            <colgroup><col class="col-plan"><col><col class="col-price"><col class="col-stock"><col class="col-action"></colgroup>
+            <thead>
+              <tr><th scope="col">套餐 / 商家</th><th scope="col">规格</th><th scope="col">价格</th><th scope="col">库存</th><th scope="col"><span class="sr-only">操作</span></th></tr>
+            </thead>
+            <tbody id="product-rows">
+              <tr><td class="table-message" colspan="5">正在加载套餐…</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel-footer">
+          <span id="table-range">等待库存数据</span>
+          <nav class="pagination" aria-label="库存分页">
+            <button class="button" id="prev-page" type="button" disabled>上一页</button>
+            <span id="page-number">—</span>
+            <button class="button" id="next-page" type="button" disabled>下一页</button>
+          </nav>
+        </div>
+      </section>
+
+      <section class="panel activity" id="activity" aria-labelledby="activity-heading">
+        <div class="panel-heading">
+          <h2 id="activity-heading">补货动态</h2>
+          <label class="select-field select-field--compact">
+            <span class="sr-only">事件类型</span>
+            <select id="event-filter">
+              <option value="">全部事件</option>
+              <option value="restock">补货</option>
+              <option value="soldout">售罄</option>
+            </select>
+          </label>
+        </div>
+        <div class="activity-meta">
+          <span id="event-scope">全部商家</span>
+          <span id="events-mode">正在读取</span>
+        </div>
+        <p id="event-notice" class="event-notice" role="status" hidden></p>
+        <ol class="event-list" id="event-list" aria-label="最近库存事件" aria-busy="true">
+          <li class="event-empty">正在加载事件…</li>
+        </ol>
+        <div class="panel-footer event-footer">
+          <span id="event-count">等待事件数据</span>
+          <button class="button" id="more-events" type="button" hidden>查看更多</button>
+        </div>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <span>数据源 <a href="https://stockping.meowvps.com/" target="_blank" rel="noopener noreferrer">StockPing</a></span>
+      <span>按商家源站的采集结果显示</span>
+    </footer>
+  </main>
+</body>
+</html>
