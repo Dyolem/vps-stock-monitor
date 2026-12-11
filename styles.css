@@ -412,6 +412,89 @@ tr:last-child td { border-bottom: 0; }
 .site-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 20px 0 24px; color: var(--muted); font-size: .8125rem; }
 .site-footer a { color: var(--secondary); }
 
+.overview-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.notify-trigger, .notify-primary {
+  border-color: #3b614d;
+  background: #1c3328;
+  color: var(--mint);
+}
+.notify-trigger:hover:not(:disabled), .notify-primary:hover:not(:disabled) {
+  border-color: #58876a;
+  background: #254536;
+}
+.notify-dialog {
+  width: min(610px, calc(100% - 28px));
+  max-height: min(780px, calc(100% - 28px));
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+.notify-dialog::backdrop { background: rgb(4 8 11 / .74); }
+.notify-heading, .notify-token-row, .notify-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+.notify-heading { align-items: start; margin-bottom: 20px; }
+.notify-heading h2 { font-size: 1.3rem; }
+.notify-heading p { margin-top: 5px; color: var(--muted); font-size: .875rem; }
+.notify-field, .notify-token-row h3 { font-size: .9375rem; font-weight: 650; }
+.notify-inline, .notify-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.notify-inline { flex-wrap: nowrap; margin-top: 6px; }
+.notify-dialog input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #10171c;
+  color: var(--text);
+}
+.notify-dialog input::placeholder { color: var(--muted); }
+.notify-summary { flex-wrap: wrap; padding: 10px; margin-bottom: 14px; border-radius: 8px; background: var(--surface-raised); font-size: .875rem; color: var(--secondary); }
+#notify-state { color: var(--mint); }
+.notify-token-row { margin-bottom: 6px; }
+.notify-token-row a { color: var(--mint); text-decoration: underline; font-size: .875rem; }
+.notify-token-row h3 { margin: 0; }
+.notify-hint, #notify-count { color: var(--muted); font-size: .875rem; }
+.notify-hint { margin-top: 7px; }
+.notify-merchant-heading { margin-top: 18px; }
+.notify-merchants {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  max-height: 210px;
+  margin-top: 8px;
+  padding: 5px;
+  overflow: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+}
+.notify-merchant {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 7px;
+  border-radius: 6px;
+  color: var(--secondary);
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.notify-merchant:hover, .notify-merchant:has(:checked) { background: var(--surface-raised); color: var(--text); }
+.notify-merchant input { margin: 0; accent-color: var(--mint); }
+.notify-merchant-empty { grid-column: 1 / -1; margin: 8px; color: var(--muted); font-size: .875rem; }
+.notify-actions { margin-top: 14px; }
+.notify-unbind { margin-left: auto; color: var(--red); }
+.notify-feedback { margin-top: 12px; color: var(--secondary); font-size: .875rem; }
+.notify-feedback[data-error="true"] { color: var(--amber); }
+
 @media (max-width: 1120px) {
   .shell { width: min(100% - 44px, 1456px); }
   .dashboard { grid-template-columns: minmax(0, 1fr) 294px; }
@@ -432,7 +515,8 @@ tr:last-child td { border-bottom: 0; }
   .brand-icon { width: 25px; height: 25px; }
   .connection { min-height: 29px; padding-inline: 7px; gap: 5px; font-size: .8125rem; }
   .overview { padding-top: 23px; }
-  .overview-heading { align-items: center; margin-bottom: 16px; }
+  .overview-heading { align-items: center; flex-wrap: wrap; gap: 9px; margin-bottom: 16px; }
+  .notify-dialog { padding: 15px; }
   .sync-line { flex-wrap: wrap; row-gap: 4px; margin-top: 7px; font-size: .8125rem; }
   .refresh { min-height: 36px; padding-inline: 8px; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

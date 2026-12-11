@@ -6,10 +6,11 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0d1115">
   <meta name="description" content="使用 StockPing 实时查看 VPS 套餐库存、补货和售罄动态。">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://stockping.meowvps.com; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://stockping.meowvps.com https://vps-stock-notify.dyolem9.workers.dev; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>VPS 库存监控</title>
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.js"></script>
+  <script type="module" src="./notify.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#inventory">跳到库存</a>
@@ -41,10 +42,13 @@
             <span>UTC+8</span>
           </p>
         </div>
-        <button class="button refresh" id="refresh" type="button">
-          <span class="refresh-icon" aria-hidden="true">⟳</span>
-          <span id="refresh-label">刷新库存</span>
-        </button>
+        <div class="overview-actions">
+          <button class="button notify-trigger" id="open-notify" type="button" aria-haspopup="dialog">微信通知</button>
+          <button class="button refresh" id="refresh" type="button">
+            <span class="refresh-icon" aria-hidden="true">⟳</span>
+            <span id="refresh-label">刷新库存</span>
+          </button>
+        </div>
       </div>
 
       <div class="metrics" aria-label="库存统计">
@@ -167,5 +171,50 @@
       <span>按商家源站的采集结果显示</span>
     </footer>
   </main>
+
+  <dialog id="notify-dialog" class="notify-dialog" aria-labelledby="notify-heading">
+    <header class="notify-heading">
+      <div>
+        <h2 id="notify-heading">微信补货通知</h2>
+        <p>云端每分钟检查，关掉页面也能接收。</p>
+      </div>
+      <button class="button" id="close-notify" type="button" aria-label="关闭通知设置">关闭</button>
+    </header>
+
+    <form id="notify-pair" class="notify-pair">
+      <label class="notify-field" for="notify-code">配对码</label>
+      <div class="notify-inline">
+        <input id="notify-code" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入私人配对码">
+        <button class="button notify-primary" type="submit">连接</button>
+      </div>
+    </form>
+
+    <form id="notify-settings" class="notify-settings" hidden>
+      <div class="notify-summary">
+        <span id="notify-state">等待绑定微信</span>
+        <span id="notify-last-check"></span>
+      </div>
+      <div class="notify-token-row">
+        <label class="notify-field" for="notify-token">推送加 Token</label>
+        <a href="https://www.pushplus.plus/" target="_blank" rel="noopener noreferrer">打开推送加</a>
+      </div>
+      <input id="notify-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="粘贴推送加 Token">
+      <p class="notify-hint">在推送加完成微信绑定和实名认证后获取 Token。</p>
+
+      <div class="notify-token-row notify-merchant-heading">
+        <h3>订阅商家</h3>
+        <span id="notify-count">已选 0 家</span>
+      </div>
+      <input id="notify-search" type="search" aria-label="搜索订阅商家" placeholder="搜索商家" autocomplete="off" spellcheck="false">
+      <div id="notify-merchants" class="notify-merchants" role="group" aria-label="订阅商家"></div>
+
+      <div class="notify-actions">
+        <button class="button notify-primary" type="submit">保存订阅</button>
+        <button class="button" id="notify-test" type="button" disabled>发送测试通知</button>
+        <button class="button notify-unbind" id="notify-unbind" type="button" hidden>解除绑定</button>
+      </div>
+    </form>
+    <p class="notify-feedback" id="notify-feedback" role="status" hidden></p>
+  </dialog>
 </body>
 </html>
