@@ -8,7 +8,9 @@ const byId = id => document.getElementById(id);
 const dialog = byId("notify-dialog");
 const pair = byId("notify-pair");
 const settings = byId("notify-settings");
-const tokenInput = byId("notify-token");
+const mode = byId("notify-mode");
+const appSecret = byId("notify-app-secret");
+const roles = ["merchant", "product", "price", "time"];
 const merchantList = byId("notify-merchants");
 const feedback = byId("notify-feedback");
 const test = byId("notify-test");
@@ -55,7 +57,7 @@ async function notifyRequest(path, method = "GET", payload) {
     cache: "no-store",
     credentials: "omit",
     body: payload === undefined ? undefined : JSON.stringify(payload),
-    signal: AbortSignal.timeout(18_000),
+    signal: AbortSignal.timeout(28_000),
   });
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
@@ -95,22 +97,36 @@ function showMerchants() {
 }
 
 function showSettings(data) {
+  if (data.provider !== "wechat-official") throw new Error("微信通知正在升级，请稍后刷新。");
   current = data;
   selected = new Set(data.merchantIds);
   if (data.bound && selected.size) {
     byId("notify-state").textContent = `已订阅 ${selected.size} 家`;
   } else {
-    byId("notify-state").textContent = data.bound ? "已绑定 · 暂停" : "等待绑定微信";
+    byId("notify-state").textContent = data.bound ? "已配置 · 暂停" : "等待配置微信账号";
   }
   byId("notify-last-check").textContent = data.lastCheckedAt
     ? `最近检查 ${displayDate.format(data.lastCheckedAt)}` : "";
-  tokenInput.placeholder = data.bound ? "已绑定，留空沿用" : "粘贴推送加 Token";
-  tokenInput.value = "";
+  mode.value = data.account.mode ?? "sandbox";
+  byId("notify-app-id").value = data.account.appId ?? "";
+  byId("notify-open-id").value = data.account.openId ?? "";
+  byId("notify-template-id").value = data.account.templateId ?? "";
+  for (const role of roles) byId(`notify-field-${role}`).value = data.account.fields?.[role] ?? "";
+  appSecret.required = !data.bound;
+  appSecret.placeholder = data.bound ? "已保存，留空沿用" : "加密保存在你的云端";
+  appSecret.value = "";
+  showAccountMode();
   test.disabled = !data.bound;
   unbind.hidden = !data.bound;
   pair.hidden = true;
   settings.hidden = false;
   showMerchants();
+}
+
+function showAccountMode() {
+  const service = mode.value === "service";
+  byId("notify-sandbox-fields").hidden = service;
+  byId("notify-service-fields").hidden = !service;
 }
 
 async function loadMerchants() {
@@ -178,6 +194,15 @@ async function openDialog() {
 
 byId("open-notify").addEventListener("click", openDialog);
 byId("close-notify").addEventListener("click", () => dialog.close());
+mode.addEventListener("change", showAccountMode);
+byId("notify-copy-template").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(byId("notify-template-code").textContent);
+    showFeedback("模板正文已复制。");
+  } catch {
+    showFeedback("请选择上面的模板正文并复制。", true);
+  }
+});
 pair.addEventListener("submit", event => {
   event.preventDefault();
   accessCode = byId("notify-code").value.trim();
@@ -202,7 +227,14 @@ settings.addEventListener("submit", async event => {
   showFeedback("正在保存…");
   try {
     const data = await notifyRequest("/api/settings", "PUT", {
-      token: tokenInput.value.trim(),
+      account: {
+        mode: mode.value,
+        appId: byId("notify-app-id").value.trim(),
+        openId: byId("notify-open-id").value.trim(),
+        templateId: byId("notify-template-id").value.trim(),
+        fields: Object.fromEntries(roles.map(role => [role, byId(`notify-field-${role}`).value.trim()])),
+      },
+      appSecret: appSecret.value.trim(),
       merchantIds: [...selected],
     });
     showSettings(data);
@@ -219,7 +251,7 @@ test.addEventListener("click", async () => {
   showFeedback("正在发送测试通知…");
   try {
     await notifyRequest("/api/test", "POST");
-    showFeedback("推送加已接收测试请求。请查看手机微信。");
+    showFeedback("微信公众平台已接收测试请求。请查看手机微信。");
   } catch (error) {
     showFeedback(error.message, true);
   } finally {
@@ -227,7 +259,7 @@ test.addEventListener("click", async () => {
   }
 });
 unbind.addEventListener("click", async () => {
-  if (busy || !window.confirm("解除绑定会清除 Token 和商家订阅。继续解除？")) return;
+  if (busy || !window.confirm("解除绑定会清除微信账号凭据和商家订阅。继续解除？")) return;
   setBusy(true);
   try {
     showSettings(await notifyRequest("/api/settings", "DELETE"));

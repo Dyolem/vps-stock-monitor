@@ -8,9 +8,9 @@
   <meta name="description" content="使用 StockPing 实时查看 VPS 套餐库存、补货和售罄动态。">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://stockping.meowvps.com https://vps-stock-notify.dyolem9.workers.dev; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
   <title>VPS 库存监控</title>
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=wechat-official">
   <script type="module" src="./app.js"></script>
-  <script type="module" src="./notify.js"></script>
+  <script type="module" src="./notify.js?v=wechat-official"></script>
 </head>
 <body>
   <a class="skip-link" href="#inventory">跳到库存</a>
@@ -191,15 +191,55 @@
 
     <form id="notify-settings" class="notify-settings" hidden>
       <div class="notify-summary">
-        <span id="notify-state">等待绑定微信</span>
+        <span id="notify-state">等待配置微信账号</span>
         <span id="notify-last-check"></span>
       </div>
       <div class="notify-token-row">
-        <label class="notify-field" for="notify-token">推送加 Token</label>
-        <a href="https://www.pushplus.plus/" target="_blank" rel="noopener noreferrer">打开推送加</a>
+        <label class="notify-field" for="notify-mode">微信账号</label>
+        <a href="https://mp.weixin.qq.com/debug/cgi-bin/sandbox?t=sandbox/login" target="_blank" rel="noopener noreferrer">打开官方测试号</a>
       </div>
-      <input id="notify-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="粘贴推送加 Token">
-      <p class="notify-hint">在推送加完成微信绑定和实名认证后获取 Token。</p>
+      <div class="select-field">
+        <select id="notify-mode">
+          <option value="sandbox">微信官方接口测试号</option>
+          <option value="service">已认证的微信服务号</option>
+        </select>
+      </div>
+
+      <details class="notify-template" id="notify-sandbox-fields">
+        <summary>测试号配置说明</summary>
+        <p>微信扫码登录后，扫码关注测试号，在用户列表复制自己的 OpenID。新增测试模板并复制模板 ID。</p>
+        <pre id="notify-template-code">商家 {{merchant.DATA}}
+套餐 {{product.DATA}}
+价格 {{price.DATA}}
+时间 {{time.DATA}}</pre>
+        <button class="button" id="notify-copy-template" type="button">复制模板正文</button>
+      </details>
+
+      <div class="notify-account-grid">
+        <label class="notify-field" for="notify-app-id">AppID
+          <input id="notify-app-id" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="wx 开头">
+        </label>
+        <label class="notify-field" for="notify-app-secret">AppSecret
+          <input id="notify-app-secret" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="加密保存在你的云端">
+        </label>
+        <label class="notify-field" for="notify-open-id">接收者 OpenID
+          <input id="notify-open-id" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="关注该账号后的 OpenID">
+        </label>
+        <label class="notify-field" for="notify-template-id">模板 ID
+          <input id="notify-template-id" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="模板列表中的 ID">
+        </label>
+      </div>
+
+      <fieldset class="notify-field-map" id="notify-service-fields" hidden>
+        <legend>服务号模板字段</legend>
+        <p class="notify-hint">填该模板中的实际变量名，例如 thing1 或 time2。</p>
+        <div class="notify-account-grid">
+          <label class="notify-field" for="notify-field-merchant">商家<input id="notify-field-merchant" autocomplete="off" placeholder="可留空"></label>
+          <label class="notify-field" for="notify-field-product">套餐<input id="notify-field-product" autocomplete="off" placeholder="至少填写一个字段"></label>
+          <label class="notify-field" for="notify-field-price">价格<input id="notify-field-price" autocomplete="off" placeholder="可留空"></label>
+          <label class="notify-field" for="notify-field-time">时间<input id="notify-field-time" autocomplete="off" placeholder="可留空"></label>
+        </div>
+      </fieldset>
 
       <div class="notify-token-row notify-merchant-heading">
         <h3>订阅商家</h3>

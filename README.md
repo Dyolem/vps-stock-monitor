@@ -6,9 +6,11 @@
 
 ## 微信补货通知
 
-从看板打开「微信通知」，输入私人配对码。绑定 [推送加](https://www.pushplus.plus/) 的个人 Token 后，勾选要订阅的商家并保存。首次使用微信通道时，请在推送加绑定微信并完成实名认证。可以在设置内发送一条测试通知。
+从看板打开「微信通知」，输入私人配对码。选择微信官方接口测试号或已认证且有模板消息权限的服务号，填写 AppID、AppSecret、接收者 OpenID 和模板 ID。选择要订阅的商家并保存，然后发送测试通知。
 
-云端每分钟查询一次 StockPing，按订阅商家合并新补货。同一轮已售罄的套餐和已处理的事件会被过滤。新订阅从保存时的事件游标开始。取消全部勾选并保存即可暂停，解除绑定会清除 Token 和商家订阅。
+使用测试号时，先在 [微信公众平台接口测试号](https://mp.weixin.qq.com/debug/cgi-bin/sandbox?t=sandbox/login) 扫码登录。关注测试号后，从用户列表复制自己的 OpenID。在看板设置中复制模板正文，粘贴到测试号后台的「新增测试模板」，并把新模板的 ID 填回看板。正式服务号需要选择符合业务场景的模板，在看板里填写该模板的实际字段名。
+
+云端每分钟查询一次 StockPing，按订阅商家合并新补货。同一轮已售罄的套餐和已处理的事件会被过滤。新订阅从保存时的事件游标开始。取消全部勾选并保存即可暂停，解除绑定会清除微信账号凭据和商家订阅。
 
 ## 本地运行
 
@@ -22,4 +24,6 @@ python3 -m http.server 8080
 
 GitHub Pages 使用 `main` 分支的根目录。库存页面直接访问 StockPing 的公开 API。
 
-微信通知由独立的 Cloudflare Worker 运行，入口为 `notifications/worker.mjs`。绑定 D1 数据库为 `DB`，设置 `NOTIFY_PAIRING_HASH` 为私人配对码的 SHA-256 十六进制摘要，添加 Cron `* * * * *`。配对码为 24 个随机字节的无填充 Base64URL 编码。Worker 启动时创建所需表，Token 保存在所绑定的 D1 数据库中。
+微信通知由独立的 Cloudflare Worker 运行，入口为 `notifications/worker.mjs`。绑定 D1 数据库为 `DB`，设置 `NOTIFY_PAIRING_HASH` 为私人配对码的 SHA-256 十六进制摘要，添加 Cron `* * * * *`。配对码为 24 个随机字节的无填充 Base64URL 编码。用 Worker Secret `WECHAT_CREDENTIAL_KEY` 提供 32 个随机字节的无填充 Base64URL 编码。AppSecret 和微信 access_token 用此密钥在 D1 中加密保存。
+
+Worker 直接调用 `api.weixin.qq.com`，测试号使用官方普通凭据接口，正式服务号使用稳定版凭据接口。若获取凭据时收到 `40164`，正式服务号需要在微信公众平台配置发送服务器的固定出口 IP。
