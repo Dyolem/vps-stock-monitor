@@ -167,7 +167,7 @@ function settingsForBrowser(record) {
 async function fetchEvents(params) {
   const url = new URL(stockPing);
   url.search = new URLSearchParams(params);
-  const response = await fetch(url, { signal: AbortSignal.timeout(9_000), redirect: "error" });
+  const response = await fetch(url, { signal: AbortSignal.timeout(9_000), redirect: "manual" });
   if (!response.ok) throw new Error("StockPing request failed");
   const data = await response.json();
   if (!Array.isArray(data.events) || !Number.isSafeInteger(data.next) || data.next < 0) {
@@ -268,7 +268,7 @@ async function callWechat(path, { query, body } = {}) {
       headers: body ? { "Content-Type": "application/json" } : undefined,
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(8_000),
-      redirect: "error",
+      redirect: "manual",
     });
   } catch {
     throw new DeliveryError();
